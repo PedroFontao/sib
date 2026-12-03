@@ -2,7 +2,7 @@ from abc import abstractmethod
 
 import numpy as np
 
-from layers import Layer
+from .layers import Layer
 
 
 class ActivationLayer(Layer):

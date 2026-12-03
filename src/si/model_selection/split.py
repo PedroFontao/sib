@@ -2,6 +2,82 @@ import numpy as np
 
 from ..data.dataset import Dataset
 
+def k_fold(
+    dataset,
+    cv=5,
+    seed=None,
+    shuffle=True
+):
+    """
+    Divide um Dataset em k folds para cross validation.
+
+    Devolve uma lista de tuples:
+    (train_dataset, validation_dataset)
+
+    Em cada iteração, um fold diferente é usado como conjunto de validação.
+    """
+    # Valida o número de folds.
+    if cv < 2:
+        raise ValueError(
+            "cv must be at least 2."
+        )
+
+    # Cria o gerador aleatório.
+    # Se existir seed, os folds são sempre os mesmos.
+    if seed is not None:
+        rng = np.random.default_rng(seed)
+    else:
+        rng = np.random.default_rng()
+
+    # Número total de amostras do dataset.
+    n_samples = dataset.X.shape[0]
+
+    # Cria os índices das amostras.
+    indices = np.arange(n_samples)
+
+    # Mistura os índices, se shuffle for True.
+    if shuffle:
+        indices = rng.permutation(indices)
+
+    # Divide os índices em k folds aproximadamente iguais.
+    folds = np.array_split(indices, cv)
+
+    # Lista que vai guardar os pares treino / validação.
+    datasets = []
+
+    # Cria um par treino / validação para cada fold.
+    for validation_indices in folds:
+        # Todos os índices que não pertencem ao fold de validação
+        # pertencem ao conjunto de treino.
+        train_indices = np.setdiff1d(
+            indices,
+            validation_indices,
+            assume_unique=True
+        )
+
+        # Cria o Dataset de treino.
+        train_dataset = Dataset(
+            X=dataset.X[train_indices],
+            y=dataset.y[train_indices] if dataset.has_label() else None,
+            features=dataset.features,
+            label=dataset.label
+        )
+
+        # Cria o Dataset de validação.
+        validation_dataset = Dataset(
+            X=dataset.X[validation_indices],
+            y=dataset.y[validation_indices] if dataset.has_label() else None,
+            features=dataset.features,
+            label=dataset.label
+        )
+
+        # Guarda o par (treino, validação).
+        datasets.append(
+            (train_dataset, validation_dataset)
+        )
+
+    # Devolve a lista com todos os folds.
+    return datasets
 
 def train_test_split(
     dataset,
